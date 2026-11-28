@@ -16,7 +16,7 @@ The intended audience is students learning one- and two-step linear equations, e
 
 The app is a browser-based React/TypeScript application. Its algebra engine holds an equation as integer coefficients in the form `a·x + b = c·x + d`; the scale and symbolic workspace are two synchronized views of that same state. The app keeps an anchor at the last committed balanced equation. Symbolic entries are checked against that anchor, while visual exploration may temporarily tip the scale; once the learner restores balance in a new configuration, the series of manipulations is committed as one visual step. Integer terms are used so each term corresponds exactly to a physical block.
 
-The app includes a local event logger and an instructor dashboard. An optional Express collector can receive finished attempts and write JSON Lines to a server file, but GitHub Pages serves only static files. The published course does not include that collector unless the project owner separately hosts and configures it.
+The app includes a local event logger and an instructor dashboard. An optional Express collector can receive finished attempts and write JSON Lines to `server/data/telemetry.jsonl`, but GitHub Pages serves only static files. The published course does not include that collector unless the project owner separately hosts and configures it.
 
 ### Architecture
 
@@ -35,8 +35,8 @@ src/
     logger.ts                  local event log, optional POST, exports
     metrics.ts                 per-attempt and aggregate metrics
   components/
-    BalanceScale.tsx           visual scale, blocks, steppers, drag behavior
-    SymbolicWorkspace.tsx      move builder, typed entry, ledger, feedback
+    BalanceScale.tsx           visual scale, blocks, steppers, Framer Motion drag/tilt
+    SymbolicWorkspace.tsx      KaTeX equation, move builder, typed entry, feedback
     ScaffoldingController.tsx  level track and teacher override
     AnalyticsDashboard.tsx     instructor metrics, charts, exports
     ProblemPicker.tsx
@@ -45,7 +45,18 @@ server/index.js                optional Express collector
 analytics/analyze.py           analysis of exported app telemetry
 ```
 
-In the documented state model, each side has an `xCount` and a `constants` value. The equation also tracks whether it is balanced and the history of committed steps. The shared store is the source of truth: the scale and symbolic workspace do not maintain separate equations. It keeps an anchor at the last committed balanced state so a typed transformation can be checked against the prior equation.
+In the documented state model, each side has an `xCount` and a `constants` value. The equation also tracks whether it is balanced and the history of committed steps:
+
+```ts
+interface EquationState {
+  leftSide: { xCount: number; constants: number };
+  rightSide: { xCount: number; constants: number };
+  isBalanced: boolean;      // both sides equal at the solution (and a !== c)
+  stepHistory: string[];    // committed equations, formatted as LaTeX
+}
+```
+
+The shared store is the source of truth: the scale and symbolic workspace do not maintain separate equations. It keeps an anchor at the last committed balanced state so a typed transformation can be checked against the prior equation. Integer coefficients ensure each term corresponds exactly to physical blocks. A division that would split a block, such as dividing `2x + 3 = 11` by 2 before isolating `x`, is treated as premature division.
 
 The optional server collector stores received events in `server/data/telemetry.jsonl`. The standard viewer flow instead stores events in browser `localStorage`; [analytics/analyze.py](./analytics/analyze.py) can process JSON, Events CSV, or server JSONL exports. This architecture is described in README; the source layout is not required to open and use the published app.
 
@@ -65,7 +76,9 @@ npm run preview
 
 Then open `http://localhost:4173/`. This previews the provided static build; using the online link is the simplest way for classmates to access it.
 
-For maintainers working in a complete source checkout, the README also documents `npm run dev` for local development, `npm test` for parser/error-classification/fading tests, and `npm run build` for type-checking and building the production files in `dist/`. The GitHub Pages workflow publishes the already-built `dist/` directory; it does not rebuild the app. Therefore, maintainers must regenerate and commit `dist/` when application code changes. The Pages deployment is configured to use **GitHub Actions** as its source.
+For maintainers working in a complete source checkout, the README also documents `npm run dev` for local development, `npm test` for parser/error-classification/fading tests, and `npm run build` for type-checking and building the production files in `dist/`. The GitHub Pages workflow publishes the already-built `dist/` directory on pushes to `main` or when manually triggered; it does not rebuild the app. Therefore, maintainers must regenerate and commit `dist/` when application code changes. In repository settings, choose **Settings → Pages → Build and deployment → Source → GitHub Actions**. The published URL appears in Pages settings and the deployment workflow. The README also documents Vercel as an alternative static deployment using Vite's build and `dist/` output.
+
+The optional collector can be started locally with `npm run server` on port 4000; with the development server, set `VITE_TELEMETRY_ENDPOINT=/api/telemetry` so finished attempts are POSTed to it. The dashboard's **Sync to server** action sends attempts that have not yet synced. A hosted collector needs persistent disk because it writes JSON Lines; static sites and serverless hosts do not retain that file.
 
 ### What to look at and how to operate it
 
@@ -91,11 +104,11 @@ The three scaffolding levels determine the scale appearance, feedback style, and
 ### Learning design principles in the technology
 
 - **Bruner's modes:** Dragging blocks is enactive, the balance scale is iconic, and the equation is symbolic. Fading is intended to support movement between these forms.
-- **Dual coding:** The color key, blocks, and equation represent the same terms in two formats. The shared `=`/`≠` balance indicator reinforces the relationship.
-- **Cognitive Load Theory:** The move builder makes choosing an operation easier while learners focus on the inverse operation. The scale can fade when it becomes less necessary; presets progress from simpler equations to variables on both sides.
+- **Dual Coding (Paivio):** The color key, blocks, and equation represent the same terms in two formats. The shared `=`/`≠` balance indicator reinforces the relationship.
+- **Cognitive Load Theory:** The move builder makes choosing an operation easier while learners focus on the inverse operation. The scale can fade when it becomes less necessary, reflecting the expertise-reversal effect; presets progress from simpler equations to variables on both sides.
 - **Relational equals sign:** The scale presents `=` as a balance relationship, not merely a signal to write an answer.
 
-The supported problem domain is linear equations with whole-number coefficients and a whole-number solution. Fractions and distribution such as `2(x + 1)` are outside scope. The scale draws individual blocks, so custom equations are limited to about 60 blocks. Dragging uses pointer interaction; the steppers and buttons provide keyboard/touch alternatives, and the scale state is announced to screen readers with an `aria-live` region. See the architecture and design discussion in [README.md](./README.md).
+The supported problem domain is linear equations with whole-number coefficients and a whole-number solution. Fractions and distribution such as `2(x + 1)` are outside scope. Custom equations are validated when loaded, and the scale draws individual blocks, so custom equations are limited to about 60 blocks. Dragging uses pointer interaction; the steppers and buttons provide keyboard/touch alternatives, and the scale state is announced to screen readers with an `aria-live` region. See the architecture and design discussion in [README.md](./README.md).
 
 ## 2. Learning Experience
 
@@ -159,7 +172,7 @@ The app's five procedural error categories are:
 | Arithmetic Error | The intended operation is appropriate on both sides but the arithmetic is wrong; for example, `2x + 3 = 11` to `2x = 7`. |
 | Invalid Transformation | The new equation is not equivalent to the prior one and does not match a more specific error category. |
 
-Feedback identifies the principle that was broken and is not intended to disclose the answer. An unchanged equation is excluded from attempted-step accuracy. Valid but unproductive steps are also distinct from errors.
+Feedback identifies the principle that was broken and is not intended to disclose the answer; the README notes that a test guards against hints revealing a direct answer such as `x = n`. An unchanged equation is excluded from attempted-step accuracy. Valid but unproductive steps are also distinct from errors.
 
 Use the following criteria when reviewing an attempt:
 
@@ -189,20 +202,22 @@ Score one point for a correct final solution and zero otherwise (0-4 total). For
 3. The trajectory needs at least two completed problems. The attempts table includes solved status, steps, accuracy, latency, scale dependency, errors, scaffold level, and hints.
 4. Select **Export JSON**, **Events CSV**, or **Summary CSV** in the Problem attempts section to save the browser's logged data.
 
-Events are stored in the browser's local storage. On the public static site, activity does not automatically upload to an instructor's computer or central server. The dashboard and exports show activity recorded in the current browser. Use the same browser and learner ID to review that browser's activity. Do not select **Clear log** unless you intend to delete that browser's data. Do not enter personally identifying learner information.
+Events are stored in the browser's local storage, so the app can work offline after it has loaded. On the public static site, activity does not automatically upload to an instructor's computer or central server. The dashboard and exports show activity recorded in the current browser. Use the same browser and learner ID to review that browser's activity. Do not select **Clear log** unless you intend to delete that browser's data. Do not enter personally identifying learner information.
 
-The dashboard derives its evidence from event records. Events include problem starts/completions, submitted steps, visual actions, imbalances, hints, peeks, undo/reset actions, syntax errors, and scaffolding changes. A record can include learner/session/attempt/problem IDs, timestamp, active level, input source, operation, validity/productivity, error and reason, equation before/after, and latency measures.
+The dashboard derives its evidence from event records. The event types are `problem_start`, `step`, `visual_action`, `imbalance`, `hint`, `peek`, `undo`, `reset`, `scaffold_change`, `syntax_error`, and `problem_complete`. A record can include learner/session/attempt/problem IDs, timestamp, active level, input source, operation, `valid`/`productive` status, error and reason, equation before/after, `latencySincePrevMs`, and `latencyFromRenderMs`.
 
 | Metric | Meaning |
 |---|---|
-| Step accuracy | Valid submitted steps divided by attempted steps; an unchanged equation is excluded. |
-| Latency per step | Mean time between steps. The first step is measured from problem render; render latency is also recorded. |
-| Error classification | Count of procedural step errors by category. |
-| Scaffolding dependency score | Visual steps divided by all steps: `1` means all scale steps, `0` means all symbolic steps. Raw block manipulations are recorded separately. |
+| `step_accuracy` | Valid submitted steps divided by attempted steps; an unchanged equation is excluded. |
+| `latency_per_step_ms` | Mean time between steps. The first step is measured from problem render; `latencyFromRenderMs` is also stored on each step. |
+| `error_classification` | Count of procedural step errors by category. |
+| `scaffolding_dependency_score` | Visual steps divided by all steps: `1` means all scale steps, `0` means all symbolic steps. Raw block manipulations are reported separately as `visualManipulations`. |
 
-The dashboard includes KPI tiles, error breakdown, an accuracy-versus-dependency trajectory, an attempts table, and a live interaction trace. Its exports are **JSON**, **Events CSV**, and **Summary CSV**. For uploaded/collected events, a project owner can run the optional Express collector and configure a telemetry endpoint; it must be hosted separately from GitHub Pages and is not enabled for this viewer walkthrough.
+The dashboard includes KPI tiles, error breakdown, an accuracy-versus-dependency trajectory, an attempts table, and a live interaction trace. Its exports are **JSON**, **Events CSV**, and **Summary CSV**. If a collector is configured, finished attempts can be uploaded and unsynced attempts can be sent with **Sync to server**; this is not enabled for the public static viewer walkthrough.
 
-[analytics/analyze.py](./analytics/analyze.py) analyzes authentic app-format exports or server `.jsonl` logs and can break metrics down by learner, input channel, and active scaffolding level. The generated synthetic evaluation dataset described below is separate and must not be mixed with authentic classroom records.
+The README's deployment options include Vercel (import the repository; `vercel.json` selects Vite, the build command, and `dist/` output) as well as GitHub Pages. A hosted Express collector needs persistent disk, such as a VM or a suitable Render/Fly.io service; static and serverless hosts do not retain its telemetry file.
+
+[analytics/analyze.py](./analytics/analyze.py) analyzes app-format JSON/CSV exports or server `.jsonl` logs and can break metrics down by learner, input channel, and the scaffold level active at each step. Use `--out summary.csv` for a flat per-attempt table or `--json` for machine-readable output. To try it on the included example, run `python3 analytics/analyze.py analytics/sample_events.json`; the sample is demo data, not classroom evidence. This analytics script uses Python's standard library. The generated synthetic evaluation dataset described below is separate and must not be mixed with authentic classroom records.
 
 ## 4. Learning Evaluation
 
@@ -219,6 +234,8 @@ Run the deterministic generator and analysis from the repository root:
 ```bash
 python3 analytics/synthetic_evaluation.py
 ```
+
+The synthetic analysis script requires SciPy. This is separate from `analytics/analyze.py`, which uses only the Python 3.9+ standard library.
 
 The script uses seed `20261127` and generates 90 artificial learner profiles (30 per condition), each with three simulated problem attempts and six step records per attempt: 1,620 synthetic step records total. The CSV has a `synthetic=true` marker on every row.
 
