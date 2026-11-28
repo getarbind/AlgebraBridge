@@ -127,7 +127,6 @@ Events are saved to `localStorage`, so the app works offline. The **Instructor d
 
 ## Deployment
 
-- **Vercel:** import the repo. `vercel.json` sets the Vite framework, `npm run build`, and the `dist` output.
 - **GitHub Pages:** `.github/workflows/deploy-pages.yml` tests, builds, and deploys on every push to `main`. In the repo settings, set Pages → Source to "GitHub Actions". The build uses a relative `base`, so it works under `/<repo>/`.
 - The Express collector writes to the local filesystem, so host it somewhere with persistent disk (a VM, Render, Fly.io, or similar). Static hosts and serverless functions will not keep the log.
 

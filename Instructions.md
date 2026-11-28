@@ -4,6 +4,11 @@ AlgebraBridge is an interactive algebra learning prototype for Grade 7-8 learner
 
 The four sections below describe the **learning technology**, the **learning experience**, the **learning assessments**, and the **learning evaluation** separately.
 
+> **Quick reviewer map**
+> - **Technology:** Section 1, including the live app link and the architecture overview.
+> - **Experience:** Section 2, including the guided learner walkthrough.
+> - **Assessments:** Section 3, including in-app feedback, dashboard evidence, and the optional transfer check.
+
 ## 1. Learning Technology
 
 ### What the technology is
@@ -16,27 +21,29 @@ The intended audience is students learning one- and two-step linear equations, e
 
 The app is a browser-based React/TypeScript application. Its algebra engine holds an equation as integer coefficients in the form `a·x + b = c·x + d`; the scale and symbolic workspace are two synchronized views of that same state. The app keeps an anchor at the last committed balanced equation. Symbolic entries are checked against that anchor, while visual exploration may temporarily tip the scale; once the learner restores balance in a new configuration, the series of manipulations is committed as one visual step. Integer terms are used so each term corresponds exactly to a physical block.
 
-The app includes a local event logger and an instructor dashboard. An optional Express collector can receive finished attempts and write JSON Lines to `server/data/telemetry.jsonl`, but GitHub Pages serves only static files. The published course does not include that collector unless the project owner separately hosts and configures it.
+The app includes a local event logger and an instructor dashboard. The README describes an optional Express collector that can receive finished attempts and write JSON Lines to a server data file. GitHub Pages serves only static files, and the collector implementation is not present in this repository snapshot; a project owner would need to provide and host it separately.
 
 ### Architecture
 
-The README describes the app as a layered client application with a pure algebra engine, a shared equation store, visual and symbolic interfaces, and a telemetry/analytics path:
+The table summarizes the logical components described in the README. It is an architecture overview, not a list of source files included in this repository snapshot. The runnable app is the prebuilt `dist/index.html`; the source modules and optional collector are not included here.
 
 | Layer | Module | Responsibility |
 |---|---|---|
-| Algebra engine | `src/engine/algebra.ts` | Equation state, operations, parsing, and LaTeX/text formatting. |
-| Algebra engine | `src/engine/errors.ts` | Step validation and procedural error classification. |
-| Algebra engine | `src/engine/scaffolding.ts` | Fading rules, hints, and level-aware feedback. |
-| Algebra engine | `src/engine/problems.ts` | Preset problems and custom-problem validation. |
-| Shared state | `src/context/EquationContext.tsx` | Single source of truth and actions that keep both views synchronized. |
-| Telemetry | `src/telemetry/logger.ts` | Browser event log, optional server POST, and CSV/JSON exports. |
-| Telemetry | `src/telemetry/metrics.ts` | Per-attempt and aggregate metrics. |
-| Visual interface | `src/components/BalanceScale.tsx` | Scale, blocks, steppers, and Framer Motion drag/tilt behavior. |
-| Symbolic interface | `src/components/SymbolicWorkspace.tsx` | KaTeX equation, move builder, typed entry, step ledger, and feedback. |
-| Scaffolding interface | `src/components/ScaffoldingController.tsx` | Level track, progress streak, and teacher override. |
-| Instructor interface | `src/components/AnalyticsDashboard.tsx` | Summary metrics, charts, attempts, interaction trace, and exports. |
-| Shared components | `src/components/ProblemPicker.tsx`, `src/components/Math.tsx` | Problem selection and math-rendering support. |
-| Telemetry server | `server/index.js` | Optional Express collector; writes events to `server/data/telemetry.jsonl`. |
+| Layer | Logical component | Responsibility |
+|---|---|---|
+| Algebra engine | Equation model and operations | Integer equation state, algebra operations, parsing, and LaTeX/text formatting. |
+| Algebra engine | Error classifier | Step validation and procedural error classification. |
+| Algebra engine | Scaffolding controller | Fading rules, hints, and level-aware feedback. |
+| Algebra engine | Problem catalog | Preset problems and custom-problem validation. |
+| Shared state | Equation context | Single source of truth and actions that keep both views synchronized. |
+| Telemetry | Event logger | Browser event log, optional server POST, and CSV/JSON exports. |
+| Telemetry | Metrics | Per-attempt and aggregate metrics. |
+| Visual interface | Balance scale | Scale, blocks, steppers, and Framer Motion drag/tilt behavior. |
+| Symbolic interface | Algebra workspace | KaTeX equation, move builder, typed entry, step ledger, and feedback. |
+| Scaffolding interface | Level controller | Level track, progress streak, and teacher override. |
+| Instructor interface | Analytics dashboard | Summary metrics, charts, attempts, interaction trace, and exports. |
+| Shared components | Problem picker and math renderer | Problem selection and math-rendering support. |
+| Optional telemetry server | Express collector | Separately hosted collector; the README describes JSON Lines output under `server/data/` (not included here). |
 | Analytics | `analytics/analyze.py` | Analyzes exported app telemetry and produces text, JSON, or CSV reports. |
 
 In the documented state model, each side has an `xCount` and a `constants` value. The equation also tracks whether it is balanced and the history of committed steps:
@@ -52,7 +59,7 @@ interface EquationState {
 
 The shared store is the source of truth: the scale and symbolic workspace do not maintain separate equations. It keeps an anchor at the last committed balanced state so a typed transformation can be checked against the prior equation. Integer coefficients ensure each term corresponds exactly to physical blocks. A division that would split a block, such as dividing `2x + 3 = 11` by 2 before isolating `x`, is treated as premature division.
 
-The optional server collector stores received events in `server/data/telemetry.jsonl`. The standard viewer flow instead stores events in browser `localStorage`; [analytics/analyze.py](./analytics/analyze.py) can process JSON, Events CSV, or server JSONL exports. This architecture is described in README; the source layout is not required to open and use the published app.
+When separately deployed, the optional collector stores received events as JSON Lines under `server/data/`. In the standard viewer flow, events stay in browser `localStorage`; [analytics/analyze.py](./analytics/analyze.py) can process JSON, Events CSV, or server JSONL exports. This architecture is described in the README; the prebuilt app is sufficient to open and use the published course.
 
 ### How to access it
 
@@ -70,9 +77,9 @@ npm run preview
 
 Then open `http://localhost:4173/`. This previews the provided static build; using the online link is the simplest way for classmates to access it.
 
-For maintainers working in a complete source checkout, the README also documents `npm run dev` for local development, `npm test` for parser/error-classification/fading tests, and `npm run build` for type-checking and building the production files in `dist/`. The GitHub Pages workflow publishes the already-built `dist/` directory on pushes to `main` or when manually triggered; it does not rebuild the app. Therefore, maintainers must regenerate and commit `dist/` when application code changes. In repository settings, choose **Settings → Pages → Build and deployment → Source → GitHub Actions**. The published URL appears in Pages settings and the deployment workflow. The README also documents Vercel as an alternative static deployment using Vite's build and `dist/` output.
+For maintainers working in a complete source checkout, the README also documents `npm run dev` for local development, `npm test` for parser/error-classification/fading tests, and `npm run build` for type-checking and building the production files in `dist/`. The GitHub Pages workflow publishes the already-built `dist/` directory on pushes to `main` or when manually triggered; it does not rebuild the app. Therefore, maintainers must regenerate and commit `dist/` when application code changes. In repository settings, choose **Settings → Pages → Build and deployment → Source → GitHub Actions**. The published URL appears in Pages settings and the deployment workflow. GitHub Pages is the deployment platform documented for this project.
 
-The optional collector can be started locally with `npm run server` on port 4000; with the development server, set `VITE_TELEMETRY_ENDPOINT=/api/telemetry` so finished attempts are POSTed to it. The dashboard's **Sync to server** action sends attempts that have not yet synced. A hosted collector needs persistent disk because it writes JSON Lines; static sites and serverless hosts do not retain that file.
+In a complete development setup with the collector implementation available, the README's optional workflow starts it with `npm run server` on port 4000; setting `VITE_TELEMETRY_ENDPOINT=/api/telemetry` makes the app POST finished attempts, and **Sync to server** sends attempts that have not yet synced. These server commands are not runnable from this repository snapshot because the collector source is absent. A hosted collector needs persistent disk because it writes JSON Lines; static sites and serverless hosts do not retain that file.
 
 ### What to look at and how to operate it
 
@@ -120,7 +127,7 @@ The app itself embeds the experience; no separate course platform is required. A
 4. **Try symbolic work and fading (4-5 minutes).** Select **Variables on both sides, three steps** (`5x - 3 = 2x + 9`). Use **Write the next line** and check these steps:
    - Add 3 to both sides: `5x = 2x + 12`
    - Subtract 2x from both sides: `3x = 12`
-   - Divide both sides by 3: `x = 4`
+   - Divide both sides by 3: `x = 4`.
 
    Watch the scaffolding progress indicator. Three consecutive correct symbolic steps trigger a fade by one level. Consider how the experience changes as the scale becomes less prominent.
 5. **Preview feedback (optional, 2-3 minutes).** On `2x + 3 = 11`, choose **Write the next line** and submit one example at a time:
@@ -209,7 +216,7 @@ The dashboard derives its evidence from event records. The event types are `prob
 
 The dashboard includes KPI tiles, error breakdown, an accuracy-versus-dependency trajectory, an attempts table, and a live interaction trace. Its exports are **JSON**, **Events CSV**, and **Summary CSV**. If a collector is configured, finished attempts can be uploaded and unsynced attempts can be sent with **Sync to server**; this is not enabled for the public static viewer walkthrough.
 
-The README's deployment options include Vercel (import the repository; `vercel.json` selects Vite, the build command, and `dist/` output) as well as GitHub Pages. A hosted Express collector needs persistent disk, such as a VM or a suitable Render/Fly.io service; static and serverless hosts do not retain its telemetry file.
+A hosted Express collector needs persistent disk, such as a VM or a suitable Render/Fly.io service; static and serverless hosts do not retain its telemetry file.
 
 [analytics/analyze.py](./analytics/analyze.py) analyzes app-format JSON/CSV exports or server `.jsonl` logs and can break metrics down by learner, input channel, and the scaffold level active at each step. Use `--out summary.csv` for a flat per-attempt table or `--json` for machine-readable output. To try it on the included example, run `python3 analytics/analyze.py analytics/sample_events.json`; the sample is demo data, not classroom evidence. This analytics script uses Python's standard library. The generated synthetic evaluation dataset described below is separate and must not be mixed with authentic classroom records.
 
@@ -233,7 +240,7 @@ The synthetic analysis script requires SciPy. This is separate from `analytics/a
 
 The script uses seed `20261127` and generates 90 artificial learner profiles (30 per condition), each with three simulated problem attempts and six step records per attempt: 1,620 synthetic step records total. The CSV has a `synthetic=true` marker on every row.
 
-The simulated conditions are **Pure Symbolic**, **Static Dual**, and **Adaptive**. These are comparison scenarios in the generated dataset, not selectable modes on the published app; the deployed AlgebraBridge experience is adaptive. The generator assigns different error probabilities by scenario, step, and problem, and programs an adaptive fade after the first three step positions. It also generates error categories, scale-dependency scores, scaffold levels, and step latency. These assumptions are explicit in [analytics/synthetic_evaluation.py](./analytics/synthetic_evaluation.py); they are constructed inputs, not observed learner behavior.
+The simulated conditions are **Pure Symbolic**, **Static Dual**, and **Adaptive**. All three exist only as generated comparison scenarios in [analytics/synthetic_evaluation.py](./analytics/synthetic_evaluation.py) and its report; the live app does not let reviewers switch among them. Its **Teacher override** changes the scaffolding level, and the problem presets change the equation, not the experimental condition. The deployed experience is the adaptive visual-to-symbolic flow. The generator assigns different error probabilities by scenario, step, and problem, and programs an adaptive fade after the first three step positions. It also generates error categories, scale-dependency scores, scaffold levels, and step latency. These assumptions are constructed inputs, not observed learner behavior.
 
 Files produced by the command:
 
