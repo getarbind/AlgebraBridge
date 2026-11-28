@@ -22,28 +22,22 @@ The app includes a local event logger and an instructor dashboard. An optional E
 
 The README describes the app as a layered client application with a pure algebra engine, a shared equation store, visual and symbolic interfaces, and a telemetry/analytics path:
 
-```text
-src/
-  engine/
-    algebra.ts                 equation state, operations, parser, formatting
-    errors.ts                  step validation and error classification
-    scaffolding.ts             fading rules, hints, level-aware feedback
-    problems.ts                preset problems and custom-problem validation
-  context/
-    EquationContext.tsx        shared state and actions for both views
-  telemetry/
-    logger.ts                  local event log, optional POST, exports
-    metrics.ts                 per-attempt and aggregate metrics
-  components/
-    BalanceScale.tsx           visual scale, blocks, steppers, Framer Motion drag/tilt
-    SymbolicWorkspace.tsx      KaTeX equation, move builder, typed entry, feedback
-    ScaffoldingController.tsx  level track and teacher override
-    AnalyticsDashboard.tsx     instructor metrics, charts, exports
-    ProblemPicker.tsx
-    Math.tsx
-server/index.js                optional Express collector
-analytics/analyze.py           analysis of exported app telemetry
-```
+| Layer | Module | Responsibility |
+|---|---|---|
+| Algebra engine | `src/engine/algebra.ts` | Equation state, operations, parsing, and LaTeX/text formatting. |
+| Algebra engine | `src/engine/errors.ts` | Step validation and procedural error classification. |
+| Algebra engine | `src/engine/scaffolding.ts` | Fading rules, hints, and level-aware feedback. |
+| Algebra engine | `src/engine/problems.ts` | Preset problems and custom-problem validation. |
+| Shared state | `src/context/EquationContext.tsx` | Single source of truth and actions that keep both views synchronized. |
+| Telemetry | `src/telemetry/logger.ts` | Browser event log, optional server POST, and CSV/JSON exports. |
+| Telemetry | `src/telemetry/metrics.ts` | Per-attempt and aggregate metrics. |
+| Visual interface | `src/components/BalanceScale.tsx` | Scale, blocks, steppers, and Framer Motion drag/tilt behavior. |
+| Symbolic interface | `src/components/SymbolicWorkspace.tsx` | KaTeX equation, move builder, typed entry, step ledger, and feedback. |
+| Scaffolding interface | `src/components/ScaffoldingController.tsx` | Level track, progress streak, and teacher override. |
+| Instructor interface | `src/components/AnalyticsDashboard.tsx` | Summary metrics, charts, attempts, interaction trace, and exports. |
+| Shared components | `src/components/ProblemPicker.tsx`, `src/components/Math.tsx` | Problem selection and math-rendering support. |
+| Telemetry server | `server/index.js` | Optional Express collector; writes events to `server/data/telemetry.jsonl`. |
+| Analytics | `analytics/analyze.py` | Analyzes exported app telemetry and produces text, JSON, or CSV reports. |
 
 In the documented state model, each side has an `xCount` and a `constants` value. The equation also tracks whether it is balanced and the history of committed steps:
 
