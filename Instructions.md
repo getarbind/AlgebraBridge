@@ -29,8 +29,6 @@ The table summarizes the logical components described in the README. It is an ar
 
 | Layer | Module | Responsibility |
 |---|---|---|
-| Layer | Logical component | Responsibility |
-|---|---|---|
 | Algebra engine | Equation model and operations | Integer equation state, algebra operations, parsing, and LaTeX/text formatting. |
 | Algebra engine | Error classifier | Step validation and procedural error classification. |
 | Algebra engine | Scaffolding controller | Fading rules, hints, and level-aware feedback. |
@@ -52,8 +50,8 @@ In the documented state model, each side has an `xCount` and a `constants` value
 interface EquationState {
   leftSide: { xCount: number; constants: number };
   rightSide: { xCount: number; constants: number };
-  isBalanced: boolean;      // both sides equal at the solution (and a !== c)
-  stepHistory: string[];    // committed equations, formatted as LaTeX
+  isBalanced: boolean;   // Both sides are equal at the unique solution.
+  stepHistory: string[]; // Committed equations, formatted as LaTeX.
 }
 ```
 
@@ -123,7 +121,7 @@ The app itself embeds the experience; no separate course platform is required. A
 
 1. **Orient (1-2 minutes).** Open Workspace and load or keep the first problem, `x + 5 = 9`. Compare both pans to the displayed equation. Identify the `x` box and the five positive weights on the left, and the nine weights on the right. Notice that the scale is level.
 2. **Work visually (3-4 minutes).** Remove one `1` weight from the left pan and one from the right pan. Repeat until the equation is `x = 4`. With controls, select `-1` once under each pan for each pair. Observe that the equation changes with the scale and that applying the same operation preserves balance. Use **Undo** once if you want to inspect how a committed step is reversed.
-3. **Use the move builder (3-4 minutes).** Select **Two steps: constant, then divide** (`2x + 3 = 11`). Choose **Subtract**, set the amount to 3, keep **Both sides**, and select **Apply**. The equation should become `2x = 8`. Next choose **Divide**, set the amount to 2, apply to both sides, and reach `x = 4`.
+3. **Use the move builder (3-4 minutes).** Select **Two steps: constant, then divide** (`2x + 3 = 11`). Choose **Subtract**, set the amount to 3, keep **Both sides**, and select **Apply**. The equation should become `2x = 8`. Next choose **Divide**, set the amount to 2, apply to both sides, and reach `x = 4`..
 4. **Try symbolic work and fading (4-5 minutes).** Select **Variables on both sides, three steps** (`5x - 3 = 2x + 9`). Use **Write the next line** and check these steps:
    - Add 3 to both sides: `5x = 2x + 12`
    - Subtract 2x from both sides: `3x = 12`
@@ -259,7 +257,7 @@ The current generated run produced:
 | Static Dual | 69.4% | 30.6% (27.0%-34.3%) | 0.55 |
 | Adaptive | 75.9% | 24.1% (20.0%-28.7%) | 0.47 |
 
-The synthetic Kruskal-Wallis test was `H = 14.530, p = 0.00070`. The adaptive simulated pre/post error rates were 27.0% and 21.1% (`p = 0.085` in the paired Wilcoxon test). Pairwise and error-taxonomy results are in the generated report.
+The synthetic Kruskal-Wallis test was `H = 14.530, p = 0.00069957`. The adaptive simulated pre/post error rates were 27.0% and 21.1% (`W = 90.500, p = 0.085001` in the paired Wilcoxon test). Pairwise and error-taxonomy results are in the generated report.
 
 These values reflect the generator's intentionally different probabilities; the significant omnibus result is **not evidence** that one real learning condition is better. The simulated adaptive pre/post difference is also programmed, not observed.
 
